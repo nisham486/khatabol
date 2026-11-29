@@ -1,0 +1,9 @@
+services:
+  khatabol:
+    build: .
+    container_name: khatabol-app
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped

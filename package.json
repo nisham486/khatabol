@@ -1,0 +1,23 @@
+{
+  "name": "khatabol",
+  "version": "1.0.0",
+  "description": "KhataBol - Voice-First Daily Ledger & Udhaar Helper for Indian Micro-Merchants",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": [
+    "fintech",
+    "voice-first",
+    "udhaar",
+    "ledger",
+    "india",
+    "kirana",
+    "hackathon"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.1"
+  }
+}

@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KhataBol — Voice-First Daily Ledger &amp; Udhaar Helper</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-logo" aria-hidden="true">₹</div>
+        <div>
+          <h1 class="brand-title">KhataBol <span class="brand-tag">खाताबोल</span></h1>
+          <p class="shop-subtitle" id="shopNameLabel">Laxmi Kirana &amp; General Store</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="mini-btn" id="manualEntryBtn" title="Add entry manually">
+          ➕ Manual Entry
+        </button>
+        <a href="/api/export/csv" class="mini-btn" id="exportCsvBtn" download="khatabol-ledger.csv">
+          ⬇️ Export CSV
+        </a>
+        <a href="/api/export/json" class="mini-btn" id="exportJsonBtn" download="khatabol-backup.json">
+          💾 Backup JSON
+        </a>
+        <button type="button" class="mini-btn mini-btn-warn" id="resetDemoBtn" title="Reset to clean sample data">
+          🔄 Reset Demo
+        </button>
+        <div class="sync-pill" id="syncStatusPill" title="Data persisted locally on disk">
+          <span class="sync-dot" id="syncDot"></span>
+          <span id="syncStatusText">Local Mode • Saved</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Primary Navigation Tabs -->
+    <nav class="nav-tabs" aria-label="Main views">
+      <button class="tab-btn active" data-tab="counter" id="tabCounter">
+        🎙️ Counter &amp; Voice
+      </button>
+      <button class="tab-btn" data-tab="summary" id="tabSummary">
+        📊 Aaj Ka Hisaab
+      </button>
+      <button class="tab-btn" data-tab="pitch" id="tabPitch">
+        🚀 How It Works &amp; Pitch
+      </button>
+    </nav>
+
+    <!-- TAB 1: COUNTER & VOICE -->
+    <main id="view-counter" class="tab-view active">
+      <!-- Voice Command Studio -->
+      <section class="card voice-studio" aria-label="Voice Command Studio">
+        <div class="studio-header">
+          <div>
+            <span class="eyebrow">Voice Command Studio</span>
+            <h2 class="studio-title">Bol kar likhein, bina type kiye hisaab rakhein</h2>
+          </div>
+
+          <div class="studio-controls">
+            <div class="control-group">
+              <label for="languageSelect" class="sr-only">Language &amp; Speech Code</label>
+              <select id="languageSelect" class="select-input">
+                <option value="kn-IN">🇮🇳 Kannada (kn-IN)</option>
+                <option value="hi-IN" selected>🇮🇳 Hindi (hi-IN)</option>
+                <option value="ta-IN">🇮🇳 Tamil (ta-IN)</option>
+                <option value="te-IN">🇮🇳 Telugu (te-IN)</option>
+                <option value="en-IN">🇮🇳 English - India (en-IN)</option>
+              </select>
+            </div>
+
+            <button type="button" id="ttsToggleBtn" class="toggle-btn active" aria-pressed="true">
+              🔊 Read-Back: ON
+            </button>
+          </div>
+        </div>
+
+        <!-- Visible Multi-Language & Speech Support Status Badge Bar -->
+        <div class="speech-status-bar" id="speechStatusBar">
+          <span class="status-badge status-lang" id="activeLangBadge">Active: hi-IN</span>
+          <span class="status-badge" id="sttSupportBadge">Mic: Checking...</span>
+          <span class="status-badge" id="ttsSupportBadge">TTS: Checking...</span>
+        </div>
+
+        <div class="mic-stage">
+          <button type="button" id="micBtn" class="mic-button" aria-label="Tap to Speak">
+            <span class="mic-icon">🎙️</span>
+            <span class="mic-label" id="micLabel">Tap to Speak</span>
+          </button>
+
+          <!-- Live Interim Transcript -->
+          <div id="interimBox" class="interim-box hidden" aria-live="polite">
+            <span class="interim-tag">Hearing:</span>
+            <span id="interimText">...</span>
+          </div>
+
+          <!-- Clear Voice Error + One-Tap Retry -->
+          <div id="voiceErrorBanner" class="voice-error-banner hidden" role="alert">
+            <span id="voiceErrorText"></span>
+            <button type="button" id="retryMicBtn" class="mini-btn">🔁 Retry Mic</button>
+          </div>
+
+          <p class="mic-hint" id="micHint">
+            Select Kannada, Hindi, Tamil, Telugu, or English (India). Works offline via text/samples too.
+          </p>
+        </div>
+
+        <!-- Text Fallback Input -->
+        <form id="textFallbackForm" class="fallback-form">
+          <input
+            type="text"
+            id="transcriptInput"
+            class="text-input"
+            placeholder='Type or edit voice command... e.g. "Ramesh 2 kilo rice 120, 50 UPI, baaki udhaar"'
+            autocomplete="off"
+          />
+          <button type="submit" class="btn btn-primary" id="parseBtn">
+            Understand
+          </button>
+        </form>
+
+        <!-- One-Tap Sample Indian Voice Phrases -->
+        <div class="samples-bar">
+          <span class="samples-label">One-Tap Sample Phrases:</span>
+          <div class="samples-list">
+            <button type="button" class="chip-btn" data-sample="Ramesh 2 kilo rice 120, 50 UPI, baaki udhaar">
+              🍚 Ramesh 2kg rice 120, 50 UPI, baaki udhaar
+            </button>
+            <button type="button" class="chip-btn" data-sample="Priya ka balance batao">
+              🔍 Priya ka balance batao
+            </button>
+            <button type="button" class="chip-btn" data-sample="Priya 50 cash diya">
+              💵 Priya 50 cash diya
+            </button>
+            <button type="button" class="chip-btn" data-sample="Aaj ka hisaab">
+              📊 Aaj ka hisaab
+            </button>
+            <button type="button" class="chip-btn" data-sample="Ramesh 2 kilo tomato at 40, 50 cash paid, baaki udhaar">
+              🍅 Ramesh 2kg tomato @ 40, 50 cash
+            </button>
+            <button type="button" class="chip-btn chip-warn" data-sample="Suresh 2 kilo onion at 40, total 100">
+              ⚠️ Conflict Test (total mismatch)
+            </button>
+            <button type="button" class="chip-btn chip-warn" data-sample="uhh...">
+              🔇 Noise / Unclear Test
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Live Confirmation & Disambiguation Card -->
+      <section id="confirmCard" class="card confirm-card hidden" aria-live="polite">
+        <div class="confirm-header">
+          <div class="confirm-badges">
+            <span class="intent-badge" id="intentBadge">ADD_TRANSACTION</span>
+            <span class="confidence-badge" id="confidenceBadge">94% confident</span>
+          </div>
+          <button type="button" class="btn-icon-text" id="replaySpeechBtn" title="Replay spoken reply">
+            🔊 Replay Reply
+          </button>
+        </div>
+
+        <div class="spoken-banner" id="spokenBanner">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div class="warning-banner hidden" id="warningBanner">
+          <!-- Populated dynamically when uncertainFields or conflicts exist -->
+        </div>
+
+        <!-- Editable Form for ADD_TRANSACTION / RECORD_PAYMENT / MANUAL -->
+        <div id="confirmFormFields" class="confirm-grid">
+          <div class="field-box" id="fieldCustomerBox">
+            <label for="confirmCustomer">Customer Name</label>
+            <input type="text" id="confirmCustomer" class="text-input" placeholder="e.g. Ramesh" />
+          </div>
+
+          <div class="field-box" id="fieldModeBox">
+            <label for="confirmMode">Payment Mode</label>
+            <select id="confirmMode" class="select-input">
+              <option value="CASH">💵 Cash</option>
+              <option value="UPI">📲 UPI</option>
+              <option value="UDHAAR">📒 Full Udhaar</option>
+            </select>
+          </div>
+
+          <div class="field-box field-wide" id="fieldItemsBox">
+            <label for="confirmItems">Items / Description</label>
+            <input type="text" id="confirmItems" class="text-input" placeholder="e.g. Rice (2 kg @ ₹60)" />
+          </div>
+
+          <div class="field-box" id="fieldTotalBox">
+            <label for="confirmTotal">Total Bill (₹)</label>
+            <input type="number" id="confirmTotal" class="text-input" min="0" step="1" />
+          </div>
+
+          <div class="field-box" id="fieldPaidBox">
+            <label for="confirmPaid">Paid Now (₹)</label>
+            <input type="number" id="confirmPaid" class="text-input" min="0" step="1" />
+          </div>
+
+          <div class="field-box" id="fieldUdhaarBox">
+            <label for="confirmUdhaar">Pending Udhaar (₹)</label>
+            <input type="number" id="confirmUdhaar" class="text-input" readonly />
+          </div>
+        </div>
+
+        <div class="confirm-actions">
+          <button type="button" class="btn btn-primary" id="confirmSaveBtn">
+            ✅ Confirm &amp; Save
+          </button>
+          <button type="button" class="btn btn-secondary" id="editFocusBtn">
+            ✏️ Edit Details
+          </button>
+          <button type="button" class="btn btn-ghost" id="speakAgainBtn">
+            🎙️ Speak Again
+          </button>
+          <button type="button" class="btn btn-ghost" id="dismissConfirmBtn">
+            ✕ Dismiss
+          </button>
+        </div>
+      </section>
+
+      <!-- Customer Khata & Chronological Transaction Ledger -->
+      <section class="ledger-grid">
+        <!-- Customer Khata -->
+        <div class="card ledger-panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Customer Khata</h2>
+              <p class="panel-subtitle" id="customerCountSubtitle">Loading customers...</p>
+            </div>
+            <div class="total-udhaar-pill">
+              Total Udhaar: <strong id="totalPendingHeader">₹0</strong>
+            </div>
+          </div>
+
+          <div class="filter-bar">
+            <input
+              type="search"
+              id="customerSearch"
+              class="text-input search-input"
+              placeholder="Search customer name..."
+            />
+            <div class="filter-pills">
+              <button type="button" class="pill-btn active" data-filter="all">All</button>
+              <button type="button" class="pill-btn" data-filter="pending">Pending (&gt; ₹0)</button>
+              <button type="button" class="pill-btn" data-filter="settled">Settled</button>
+            </div>
+          </div>
+
+          <div id="customerList" class="customer-list">
+            <!-- Customer cards injected by app.js -->
+          </div>
+        </div>
+
+        <!-- Transaction Feed -->
+        <div class="card ledger-panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Today's &amp; Recent Ledger</h2>
+              <p class="panel-subtitle">Chronological entries saved to disk</p>
+            </div>
+          </div>
+
+          <div id="transactionList" class="transaction-list">
+            <!-- Transaction rows injected by app.js -->
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 2: AAJ KA HISAAB (END-OF-DAY SUMMARY) -->
+    <section id="view-summary" class="tab-view">
+      <div class="card summary-hero">
+        <div class="summary-hero-top">
+          <div>
+            <span class="eyebrow">End-of-Day Summary</span>
+            <h2 class="studio-title">Aaj Ka Hisaab (<span id="summaryDateLabel">Today</span>)</h2>
+          </div>
+          <button type="button" class="btn btn-primary" id="speakSummaryBtn">
+            🔊 Speak Aaj Ka Hisaab
+          </button>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Total Sales</span>
+            <strong class="kpi-value" id="kpiTotalSales">₹0</strong>
+          </div>
+          <div class="kpi-card kpi-emerald">
+            <span class="kpi-label">Cash Collected</span>
+            <strong class="kpi-value" id="kpiCash">₹0</strong>
+          </div>
+          <div class="kpi-card kpi-emerald">
+            <span class="kpi-label">UPI Collected</span>
+            <strong class="kpi-value" id="kpiUpi">₹0</strong>
+          </div>
+          <div class="kpi-card kpi-amber">
+            <span class="kpi-label">New Udhaar Added</span>
+            <strong class="kpi-value" id="kpiUdhaar">₹0</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Top Pending Dues</h2>
+            <p class="panel-subtitle">One-click Draft Polite Reminder in your selected language (preview only)</p>
+          </div>
+        </div>
+        <div id="topPendingList" class="pending-list">
+          <!-- Top pending dues injected by app.js -->
+        </div>
+      </div>
+
+      <!-- Draft Reminder Preview Box -->
+      <div id="reminderPreviewCard" class="card reminder-card hidden">
+        <div class="panel-header">
+          <div>
+            <span class="eyebrow">Safe Draft Preview</span>
+            <h3 class="panel-title" id="reminderTargetTitle">Reminder for Customer</h3>
+          </div>
+          <button type="button" class="btn btn-ghost" id="closeReminderBtn">✕ Close</button>
+        </div>
+        <textarea id="reminderDraftText" class="text-input reminder-textarea" rows="3"></textarea>
+        <div class="reminder-actions">
+          <button type="button" class="btn btn-primary" id="copyReminderBtn">📋 Copy Message</button>
+          <button type="button" class="btn btn-secondary" id="shareReminderBtn">📤 Share</button>
+          <span class="reminder-note" id="reminderCopyStatus">Never sent externally without your confirmation.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: HOW IT WORKS & PITCH MODE -->
+    <section id="view-pitch" class="tab-view">
+      <div class="pitch-grid">
+        <article class="card pitch-card">
+          <span class="eyebrow">1. Problem &amp; User Scale</span>
+          <h3>60M+ Indian Micro-Merchants</h3>
+          <p>
+            Kirana stores, vegetable vendors, and tea stalls lose 5–10% of daily revenue to forgotten
+            <em>udhaar</em> (informal credit) and end-of-day tally errors. Shopkeepers have wet or busy hands
+            at the counter and cannot type English forms.
+          </p>
+        </article>
+
+        <article class="card pitch-card">
+          <span class="eyebrow">2. Zero-Key Resilient Architecture</span>
+          <h3>Works Out-of-the-Box Offline &amp; Online</h3>
+          <p>
+            Built on Node.js + Express with local JSON persistence (<code>data/khata.json</code>), browser-native
+            Web Speech API (<code>SpeechRecognition</code> + <code>speechSynthesis</code>), and a deterministic
+            code-mixed NLP parser. Zero paid API keys needed to boot or demo.
+          </p>
+        </article>
+
+        <article class="card pitch-card">
+          <span class="eyebrow">3. True Multi-Language Voice</h3>
+          <h3>Kannada, Hindi, Tamil, Telugu &amp; English</h3>
+          <p>
+            Switching language updates both <code>recognition.lang</code> and <code>utterance.lang</code>
+            (with OS voice matching and clean fallback), displays live interim speech, and localizes spoken
+            confirmations and polite udhaar reminders.
+          </p>
+        </article>
+
+        <article class="card pitch-card">
+          <span class="eyebrow">4. Launch &amp; Scale Plan</span>
+          <h3>From Counter Prototype to Bharat Scale</h3>
+          <p>
+            Phase 1: Free local-first PWA with CSV/JSON backup. Phase 2: Optional Bhashini / Whisper cloud
+            fallback for ultra-heavy regional accents. Phase 3: Opt-in UPI QR links in WhatsApp reminders.
+          </p>
+        </article>
+      </div>
+    </section>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

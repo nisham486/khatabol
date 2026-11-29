@@ -1,0 +1,139 @@
+{
+  "shopName": "Laxmi Kirana & General Store",
+  "ownerName": "Mahesh Bhai",
+  "currency": "INR",
+  "customers": [
+    {
+      "id": "cust_ramesh",
+      "name": "Ramesh",
+      "phone": "+91 98765 43210",
+      "balance": 50,
+      "lastActivity": "2026-11-29T09:15:00.000Z"
+    },
+    {
+      "id": "cust_suresh",
+      "name": "Suresh",
+      "phone": "+91 98234 56789",
+      "balance": 210,
+      "lastActivity": "2026-11-29T10:30:00.000Z"
+    },
+    {
+      "id": "cust_priya",
+      "name": "Priya",
+      "phone": "+91 99112 23344",
+      "balance": 48,
+      "lastActivity": "2026-11-29T11:05:00.000Z"
+    },
+    {
+      "id": "cust_anita",
+      "name": "Anita",
+      "phone": "+91 97654 32109",
+      "balance": 0,
+      "lastActivity": "2026-11-29T08:45:00.000Z"
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx_1004",
+      "type": "SALE",
+      "customerId": "cust_priya",
+      "customerName": "Priya",
+      "items": [
+        {
+          "name": "Sugar",
+          "qty": 1,
+          "unit": "kg",
+          "rate": 48,
+          "amount": 48
+        }
+      ],
+      "total": 48,
+      "paid": 0,
+      "udhaar": 48,
+      "paymentMode": "UDHAAR",
+      "rawTranscript": "Priya 1 kilo sugar 48 baaki udhaar",
+      "language": "hi-IN",
+      "timestamp": "2026-11-29T11:05:00.000Z"
+    },
+    {
+      "id": "tx_1003",
+      "type": "SALE",
+      "customerId": "cust_suresh",
+      "customerName": "Suresh",
+      "items": [
+        {
+          "name": "Biscuit",
+          "qty": 5,
+          "unit": "packet",
+          "rate": 20,
+          "amount": 100
+        },
+        {
+          "name": "Tea Powder",
+          "qty": 2,
+          "unit": "kg",
+          "rate": 180,
+          "amount": 360
+        }
+      ],
+      "total": 460,
+      "paid": 250,
+      "udhaar": 210,
+      "paymentMode": "UPI",
+      "rawTranscript": "Suresh 5 packet biscuit 20, 2 kg tea 180, 250 UPI paid rest udhaar",
+      "language": "en-IN",
+      "timestamp": "2026-11-29T10:30:00.000Z"
+    },
+    {
+      "id": "tx_1002",
+      "type": "SALE",
+      "customerId": "cust_ramesh",
+      "customerName": "Ramesh",
+      "items": [
+        {
+          "name": "Rice",
+          "qty": 2,
+          "unit": "kg",
+          "rate": 60,
+          "amount": 120
+        },
+        {
+          "name": "Milk",
+          "qty": 1,
+          "unit": "packet",
+          "rate": 30,
+          "amount": 30
+        }
+      ],
+      "total": 150,
+      "paid": 100,
+      "udhaar": 50,
+      "paymentMode": "CASH",
+      "rawTranscript": "Ramesh 2 kilo rice 60, 1 packet milk 30, 100 cash diya baaki udhaar",
+      "language": "hi-IN",
+      "timestamp": "2026-11-29T09:15:00.000Z"
+    },
+    {
+      "id": "tx_1001",
+      "type": "SALE",
+      "customerId": "cust_anita",
+      "customerName": "Anita",
+      "items": [
+        {
+          "name": "Toor Dal",
+          "qty": 1,
+          "unit": "kg",
+          "rate": 140,
+          "amount": 140
+        }
+      ],
+      "total": 140,
+      "paid": 140,
+      "udhaar": 0,
+      "paymentMode": "UPI",
+      "rawTranscript": "Anita 1 kilo toor dal 140 UPI paid",
+      "language": "en-IN",
+      "timestamp": "2026-11-29T08:45:00.000Z"
+    }
+  ]
+}
