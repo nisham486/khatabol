@@ -444,7 +444,61 @@
       showToast(savedMsg);
       speakText(savedMsg, el.languageSelect.value);
     } catch {
-      showToast('Could not reach local server to save transaction.');
+      // Offline / server-unreachable fallback: save into localStorage cache so counter never blocks
+      updateSyncStatus(false);
+      if (!state.ledger) {
+        state.ledger = {
+          shopName: 'Laxmi Kirana & General Store',
+          customers: [],
+          transactions: [],
+          summary: { date: new Date().toISOString().slice(0, 10), totalSales: 0, cashCollected: 0, upiCollected: 0, newUdhaar: 0, totalPendingUdhaar: 0, topPending: [] }
+        };
+      }
+      const now = new Date().toISOString();
+      let cust = state.ledger.customers.find((c) => c.name.toLowerCase() === customerName.toLowerCase());
+      if (!cust) {
+        cust = { id: `cust_${Date.now()}`, name: customerName, phone: '', balance: 0, lastActivity: now };
+        state.ledger.customers.push(cust);
+      }
+      const udhaarDelta = isPayment ? 0 : Math.max(0, payload.total - payload.paid);
+      cust.balance = isPayment
+        ? Math.max(0, (Number(cust.balance) || 0) - payload.paid)
+        : (Number(cust.balance) || 0) + udhaarDelta;
+      cust.lastActivity = now;
+
+      const localTx = {
+        id: `tx_local_${Date.now()}`,
+        ...payload,
+        customerId: cust.id,
+        udhaar: udhaarDelta,
+        timestamp: now
+      };
+      state.ledger.transactions.unshift(localTx);
+
+      // Recompute summary locally
+      const s = state.ledger.summary || {};
+      if (isPayment) {
+        if (paymentMode === 'CASH') s.cashCollected = (s.cashCollected || 0) + payload.paid;
+        if (paymentMode === 'UPI') s.upiCollected = (s.upiCollected || 0) + payload.paid;
+      } else {
+        s.totalSales = (s.totalSales || 0) + payload.total;
+        s.newUdhaar = (s.newUdhaar || 0) + udhaarDelta;
+        if (paymentMode === 'CASH') s.cashCollected = (s.cashCollected || 0) + payload.paid;
+        if (paymentMode === 'UPI') s.upiCollected = (s.upiCollected || 0) + payload.paid;
+      }
+      s.totalPendingUdhaar = state.ledger.customers.reduce((sum, c) => sum + Math.max(0, Number(c.balance) || 0), 0);
+      s.topPending = [...state.ledger.customers].filter((c) => c.balance > 0).sort((a, b) => b.balance - a.balance).slice(0, 5);
+      state.ledger.summary = s;
+
+      state.highlightedCustomerId = cust.id;
+      localStorage.setItem('khatabol_cache', JSON.stringify(state.ledger));
+      el.confirmCard.classList.add('hidden');
+      el.transcriptInput.value = '';
+      renderAll();
+
+      const offlineMsg = `Saved ₹${isPayment ? paid : total} for ${customerName} (Offline Cache).`;
+      showToast(offlineMsg);
+      speakText(offlineMsg, el.languageSelect.value);
     }
   }
 
